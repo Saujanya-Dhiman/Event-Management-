@@ -1,0 +1,117 @@
+@{
+    ViewData["Title"] = "Create Event";
+}
+
+<h2>Create Event</h2>
+
+<form id="eventForm" method="post" asp-action="SaveEvent">
+
+    <input name="Name" placeholder="Event Name" class="form-control" /><br />
+
+    <textarea name="Description" placeholder="Description" class="form-control"></textarea><br />
+
+    <input type="date" name="StartDate" class="form-control" /><br />
+    <input type="date" name="EndDate" class="form-control" /><br />
+
+    <input name="Organizer" placeholder="Organizer" class="form-control" /><br />
+
+    <h4>Tickets</h4>
+    <button type="button" class="btn btn-primary mb-3" id="addTicket">Add New Ticket</button>
+
+    <table class="table" id="ticketTable">
+        <thead>
+            <tr>
+                <th>Ticket No</th>
+                <th>Price</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <button type="submit" class="btn btn-success mt-3">Save Event</button>
+</form>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+    let index = 0;
+
+    // ADD TICKET
+    $(document).on("click", "#addTicket", function () {
+        let row = `
+        <tr>
+            <td>
+                <input type="hidden" name="tickets.Index" value="${index}" />
+                <input name="tickets[${index}].TicketNo" class="form-control ticketNo" placeholder="Enter Ticket Number" required />
+            </td>
+            <td>
+                <input name="tickets[${index}].Price" type="number" step="0.01" class="form-control price" placeholder="Enter Price" required />
+            </td>
+            <td>
+                <button type="button" class="btn btn-success btn-sm save">Save</button>
+                <button type="button" class="btn btn-warning btn-sm edit" style="display:none;">Edit</button>
+                <button type="button" class="btn btn-danger btn-sm delete">Delete</button>
+            </td>
+        </tr>`;
+        
+        $("#ticketTable tbody").append(row);
+        index++;
+    });
+
+    // DELETE
+    $(document).on("click", ".delete", function () {
+        if(confirm("Are you sure you want to delete this ticket?")) {
+            $(this).closest("tr").remove();
+        }
+    });
+
+    // EDIT
+    $(document).on("click", ".edit", function () {
+        let row = $(this).closest("tr");
+        row.find("input:not([type=hidden])").prop("readonly", false);
+        row.find(".save").show();
+        row.find(".edit").hide();
+    });
+
+    // SAVE
+    $(document).on("click", ".save", function () {
+        let row = $(this).closest("tr");
+
+        let ticketNo = row.find(".ticketNo").val().trim();
+        let price = row.find(".price").val().trim();
+
+        if (ticketNo === "" || price === "") {
+            alert("Please fill all fields for this ticket before saving.");
+            return;
+        }
+
+        row.find("input:not([type=hidden])").prop("readonly", true);
+        row.find(".save").hide();
+        row.find(".edit").show();
+    });
+
+    // AJAX Form Submission
+    $("#eventForm").on("submit", function (e) {
+        e.preventDefault();
+
+        $.ajax({
+            url: $(this).attr("action"),
+            type: $(this).attr("method"),
+            data: $(this).serialize(),
+            success: function (response) {
+                if (response.success) {
+                    alert(response.message);
+                    $("#eventForm")[0].reset();
+                    $("#ticketTable tbody").empty();
+                    index = 0;
+                } else {
+                    alert(response.message);
+                }
+            },
+            error: function () {
+                alert("An error occurred while saving the event.");
+            }
+        });
+    });
+</script>
